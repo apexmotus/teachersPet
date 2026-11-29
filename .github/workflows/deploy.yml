@@ -1,0 +1,204 @@
+name: Deploy
+
+# Pipeline: push to main → DEV (automatic) → smoke → UAT (approval) → PROD (approval).
+#
+# GitHub Actions owns all deploys via the Vercel CLI; the Vercel Git
+# integration must stay DISCONNECTED or it will bypass these gates.
+#
+# - DEV/UAT share one build. UAT is not a rebuild: the exact DEV deployment
+#   is re-aliased, so UAT signs off on the byte-identical artifact.
+# - PROD builds separately: NEXT_PUBLIC_* values (site URL, Supabase) are
+#   inlined at build time, and a production build is the only one robots.txt
+#   lets search engines index (VERCEL_ENV=production).
+# - Runtime secrets (service role key, Resend) are passed with
+#   `vercel deploy --env`: build-time inlining only covers NEXT_PUBLIC_*.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Serialize runs so a newer push can't re-alias DEV/UAT underneath a
+# release that is still waiting on approval.
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  DEV_ALIAS: innobuntu-teachers-pet-dev.vercel.app
+  UAT_ALIAS: innobuntu-teachers-pet-uat.vercel.app
+  VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: https://innobuntu-teachers-pet-dev.vercel.app
+    outputs:
+      deployment-url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - name: Require deploy configuration
+        run: |
+          missing=""
+          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_SCOPE NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_SITE_URL; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing:$missing — see docs/DEPLOY.md (Settings → Secrets and variables → Actions, and Environments → dev)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - run: npm i -g vercel@latest
+
+      - name: Pull Vercel project settings
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+
+      - name: Build (dev environment values)
+        run: vercel build --token="$VERCEL_TOKEN"
+
+      - name: Deploy preview artifact
+        id: deploy
+        env:
+          NEXT_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NEXT_SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+        run: |
+          URL=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN" \
+            --env NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
+            --env NEXT_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            --env NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" \
+            --env NEXT_SUPABASE_SERVICE_ROLE_KEY="$NEXT_SUPABASE_SERVICE_ROLE_KEY" \
+            --env RESEND_API_KEY="$RESEND_API_KEY" \
+            --env EMAIL_FROM="$EMAIL_FROM")
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $URL"
+
+      - name: Alias to DEV
+        run: vercel alias set "${{ steps.deploy.outputs.url }}" "$DEV_ALIAS" --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"
+
+  smoke-dev:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - run: yarn install --immutable
+
+      - run: yarn playwright install --with-deps chromium
+
+      - name: Smoke test DEV alias
+        run: yarn smoke "https://${{ env.DEV_ALIAS }}"
+
+  deploy-uat:
+    # Approval gate: the `uat` environment requires a reviewer.
+    needs: [deploy-dev, smoke-dev]
+    runs-on: ubuntu-latest
+    environment:
+      name: uat
+      url: https://innobuntu-teachers-pet-uat.vercel.app
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - run: npm i -g vercel@latest
+
+      - name: Promote the identical DEV artifact to UAT (alias flip, no rebuild)
+        run: vercel alias set "${{ needs.deploy-dev.outputs.deployment-url }}" "$UAT_ALIAS" --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"
+
+  deploy-prod:
+    # Approval gate: the `production` environment requires a reviewer.
+    needs: deploy-uat
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://www.innobuntu.co.za
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - name: Require production environment configuration
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ "$NEXT_PUBLIC_SITE_URL" != "https://www.innobuntu.co.za" ]; then
+            echo "::error::production environment must set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SITE_URL=https://www.innobuntu.co.za — refusing to ship a build pointed at the wrong backend or domain"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - run: npm i -g vercel@latest
+
+      - name: Pull Vercel project settings
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build (production environment values)
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to production
+        env:
+          NEXT_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NEXT_SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+        run: |
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" \
+            --env NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
+            --env NEXT_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            --env NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" \
+            --env NEXT_SUPABASE_SERVICE_ROLE_KEY="$NEXT_SUPABASE_SERVICE_ROLE_KEY" \
+            --env RESEND_API_KEY="$RESEND_API_KEY" \
+            --env EMAIL_FROM="$EMAIL_FROM"
+
+  smoke-prod:
+    needs: deploy-prod
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - run: yarn install --immutable
+
+      - run: yarn playwright install --with-deps chromium
+
+      - name: Smoke test production
+        run: yarn smoke https://www.innobuntu.co.za --indexable

@@ -2,11 +2,16 @@
   "name": "teachers-pet",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "yarn@4.17.0",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

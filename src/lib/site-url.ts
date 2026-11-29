@@ -35,3 +35,12 @@ export function getSiteUrl(): string {
 export function siteUrlFor(path: string): string {
   return `${getSiteUrl()}${path.startsWith('/') ? path : `/${path}`}`
 }
+
+/**
+ * Only the production deployment may be indexed. DEV/UAT aliases and local
+ * builds serve the same pages, and indexing them would compete with the
+ * real site as duplicate content.
+ */
+export function isIndexable(): boolean {
+  return process.env.VERCEL_ENV === 'production'
+}

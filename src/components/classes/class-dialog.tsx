@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,14 +26,16 @@ export function ClassDialog({ open, onClose, cls }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (cls) {
-      setFields({ name: cls.name, grade: String(cls.grade), year: String(cls.year) })
-    } else {
-      setFields(EMPTY)
+  // Reset the form while rendering whenever the dialog opens or switches class
+  const formKey = open ? (cls?.id ?? 'new') : null
+  const [shownKey, setShownKey] = useState<string | null>(null)
+  if (formKey !== shownKey) {
+    setShownKey(formKey)
+    if (formKey) {
+      setFields(cls ? { name: cls.name, grade: String(cls.grade), year: String(cls.year) } : EMPTY)
+      setError(null)
     }
-    setError(null)
-  }, [cls, open])
+  }
 
   function set(key: keyof typeof EMPTY, value: string) {
     setFields((prev) => ({ ...prev, [key]: value }))

@@ -30,8 +30,9 @@ export async function proxy(request: NextRequest) {
   const isAuthCallback = path === '/auth/callback'
   // Invite link — must work for logged-out invitees
   const isSetPassword = path === '/set-password'
-  // / is the public landing page; robots.txt + sitemap.xml are generated routes
-  const isPublicRoute = isAuthRoute || isAuthCallback || isSetPassword || path === '/' || path === '/privacy' || path === '/robots.txt' || path === '/sitemap.xml'
+  // / is the public landing page; the social share image is a generated route
+  // (robots.txt, sitemap.xml, llms.txt and the manifest skip the proxy via the matcher)
+  const isPublicRoute = isAuthRoute || isAuthCallback || isSetPassword || path === '/' || path === '/privacy' || path === '/opengraph-image'
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
@@ -51,6 +52,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|txt|xml|webmanifest)$).*)',
   ],
 }

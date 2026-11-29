@@ -1,0 +1,29 @@
+# Teacher's PET
+
+> Teacher's PET is a web-based school administration platform for South African schools, built by Innobuntu Group (Rustenburg, South Africa). It replaces paper registers and spreadsheets with one place for attendance, learner records, lesson plans, timetables, learner conduct and staff management. Creating an account is free.
+
+Teacher's PET runs in the browser on phones, tablets and computers; there is nothing to install. Each school's data is private to that school, and what a staff member can see depends on their role (teacher, head of department, deputy principal or principal). Personal information is handled in line with South Africa's Protection of Personal Information Act (POPIA).
+
+## Features
+
+- Attendance: daily class registers taken on any device.
+- Learners: learner records with date of birth, gender, home language and parent or guardian contacts. School leaders can import a whole class from a CSV file, with a preview to fix errors before importing. Learner lists export to CSV.
+- Lesson plans: teachers create and submit lesson plans and track their status.
+- Timetable: the school timetable by class and teacher.
+- Black book: record and review learner incidents.
+- Announcements: share news with staff.
+- Staff: principals and deputy principals add staff one by one or by CSV; new staff get an email link to set their password. Teachers can also register themselves and request to join their school, found by name, EMIS number, town or school code, and leadership approves or rejects the request.
+
+## Key pages
+
+- [Home](https://www.innobuntu.co.za/): what Teacher's PET is, features and FAQ.
+- [Create an account](https://www.innobuntu.co.za/register): register a new school or join an existing one.
+- [Log in](https://www.innobuntu.co.za/login)
+- [Privacy Policy](https://www.innobuntu.co.za/privacy): how personal information is collected, used and protected under POPIA.
+
+## Contact
+
+- Company: Innobuntu Group, Rustenburg, North West, South Africa
+- Email: info@innobuntu.co.za
+- Phone: 065 840 4432 or 069 219 9227
+- Website: https://www.innobuntu.co.za
