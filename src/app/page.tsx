@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faBullseye, faEarthAfrica } from '@fortawesome/free-solid-svg-icons'
+import { Logo } from '@/components/brand/logo'
 import {
   Clock,
   ShieldCheck,
@@ -122,13 +125,8 @@ export default async function LandingPage() {
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm select-none">
-              🐾
-            </div>
-            <div className="leading-tight">
-              <p className="text-sm font-bold text-white">Teacher&apos;s PET</p>
-              <p className="text-[10px] text-white/50">by Innobuntu Group</p>
-            </div>
+            <Logo priority className="h-12" />
+            <p className="text-[10px] text-white/50 self-end mb-0.5">by Innobuntu Group</p>
           </div>
 
           {/* Nav links */}
@@ -232,7 +230,7 @@ export default async function LandingPage() {
             {/* Mission */}
             <div className="rounded-2xl border border-gray-100 bg-gray-50 p-8">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
-                <span className="text-primary text-xl">🎯</span>
+                <FontAwesomeIcon icon={faBullseye} className="text-primary text-xl" />
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-3">Our Mission</h3>
               <p className="text-gray-500 leading-relaxed text-sm">
@@ -242,7 +240,7 @@ export default async function LandingPage() {
             {/* Vision */}
             <div className="rounded-2xl border border-gray-100 bg-gray-50 p-8">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
-                <span className="text-primary text-xl">🌍</span>
+                <FontAwesomeIcon icon={faEarthAfrica} className="text-primary text-xl" />
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-3">Our Vision</h3>
               <p className="text-gray-500 leading-relaxed text-sm">
@@ -266,11 +264,8 @@ export default async function LandingPage() {
 
               <div className="relative">
                 <div className="flex items-center gap-3 mb-5">
-                  <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-xl">🐾</div>
-                  <div>
-                    <p className="text-white font-bold text-lg">Teacher&apos;s PET</p>
-                    <p className="text-white/40 text-xs">Flagship product</p>
-                  </div>
+                  <Logo className="h-16" />
+                  <p className="text-white/40 text-xs self-end mb-1">Flagship product</p>
                 </div>
                 <h3 className="text-2xl font-extrabold text-white leading-tight mb-4">
                   The digital companion<br />for educators
@@ -396,11 +391,8 @@ export default async function LandingPage() {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm">🐾</div>
-              <div>
-                <p className="text-sm font-bold text-white">Teacher&apos;s PET</p>
-                <p className="text-[10px] text-white/50">by Innobuntu Group</p>
-              </div>
+              <Logo className="h-12" />
+              <p className="text-[10px] text-white/50 self-end mb-0.5">by Innobuntu Group</p>
             </div>
             <p className="text-white/40 text-sm leading-relaxed max-w-xs">
               Teacher&apos;s PET is more than a system — it is a complete ecosystem designed to empower educators, strengthen school management, and unlock the full potential of teaching and learning.
@@ -450,7 +442,10 @@ export default async function LandingPage() {
 
         <div className="border-t border-white/10 max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-white/30">
           <p>&copy; {new Date().getFullYear()} Innobuntu Group. All rights reserved.</p>
-          <p>Built with purpose. Guided by Ubuntu.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
+            <p>Built with purpose. Guided by Ubuntu.</p>
+          </div>
         </div>
       </footer>
 

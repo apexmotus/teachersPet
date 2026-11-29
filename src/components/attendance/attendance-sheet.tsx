@@ -264,7 +264,7 @@ export function AttendanceSheet({
                   >
                     <Download className="w-4 h-4" /> Export
                   </a>
-                  <Button onClick={handleSave} disabled={saving} className="gap-2">
+                  <Button loading={saving} onClick={handleSave} disabled={saving} className="gap-2">
                     <Save className="w-4 h-4" />
                     {saving ? 'Saving…' : 'Save register'}
                   </Button>

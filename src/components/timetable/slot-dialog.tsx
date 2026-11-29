@@ -244,7 +244,7 @@ export function SlotDialog({
           {error && <p className="text-sm text-red-600">{error}</p>}
 
           <div className="flex items-center gap-2 pt-1">
-            <Button
+            <Button loading={saving}
               onClick={handleSave}
               disabled={saving || !fields.class_id || !fields.start_time || !fields.end_time}
               className="flex-1"
@@ -252,12 +252,12 @@ export function SlotDialog({
               {saving ? 'Saving…' : mode === 'add' ? 'Add slot' : 'Save changes'}
             </Button>
             {mode === 'edit' && (
-              <Button
+              <Button loading={deleting}
                 variant="destructive"
                 onClick={handleDelete}
                 disabled={deleting}
               >
-                {deleting ? '…' : 'Delete'}
+                {deleting ? 'Deleting…' : 'Delete'}
               </Button>
             )}
           </div>

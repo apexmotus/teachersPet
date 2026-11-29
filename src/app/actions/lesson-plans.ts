@@ -144,6 +144,7 @@ export async function submitLessonPlan(id: string): Promise<Result> {
     .from('profiles')
     .select('id')
     .eq('school_id', ctx.profile.school_id)
+    .eq('membership_status', 'approved')
     .in('role', ['dh', 'dp', 'principal'])
   for (const leader of leaders ?? []) {
     await createNotification({

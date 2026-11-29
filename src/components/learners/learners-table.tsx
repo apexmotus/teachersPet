@@ -5,9 +5,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { LearnerDialog } from './learner-dialog'
+import { ImportLearnersDialog } from './import-learners-dialog'
+import { GENDER_LABELS } from '@/lib/learners'
 import { deleteLearner } from '@/app/actions/learners'
 import type { Learner, Class } from '@/lib/types/database'
-import { Pencil, Trash2, Plus } from 'lucide-react'
+import { Pencil, Trash2, Plus, FileUp } from 'lucide-react'
 
 interface LearnerWithClass extends Learner {
   class_name?: string
@@ -18,10 +20,13 @@ interface Props {
   learners: LearnerWithClass[]
   classes: Pick<Class, 'id' | 'name' | 'grade'>[]
   pageOffset?: number
+  /** Leadership can bulk-import from CSV */
+  canImport?: boolean
 }
 
-export function LearnersTable({ learners, classes, pageOffset = 0 }: Props) {
+export function LearnersTable({ learners, classes, pageOffset = 0, canImport = false }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<Learner | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<LearnerWithClass | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -52,7 +57,12 @@ export function LearnersTable({ learners, classes, pageOffset = 0 }: Props) {
 
   return (
     <>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {canImport && (
+          <Button variant="outline" className="gap-2" onClick={() => setImportOpen(true)}>
+            <FileUp className="w-4 h-4" /> Import CSV
+          </Button>
+        )}
         <Button className="gap-2" onClick={openAdd}>
           <Plus className="w-4 h-4" /> Add learner
         </Button>
@@ -72,8 +82,9 @@ export function LearnersTable({ learners, classes, pageOffset = 0 }: Props) {
                 <TableHead>Surname</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Class</TableHead>
+                <TableHead>Gender</TableHead>
                 <TableHead>Date of birth</TableHead>
-                <TableHead>Parent contact</TableHead>
+                <TableHead>Parent / guardian</TableHead>
                 <TableHead className="w-20"></TableHead>
               </TableRow>
             </TableHeader>
@@ -90,11 +101,21 @@ export function LearnersTable({ learners, classes, pageOffset = 0 }: Props) {
                     )}
                   </TableCell>
                   <TableCell className="text-gray-500 text-sm">
+                    {l.gender ? GENDER_LABELS[l.gender] : '—'}
+                  </TableCell>
+                  <TableCell className="text-gray-500 text-sm">
                     {l.date_of_birth
                       ? new Date(l.date_of_birth).toLocaleDateString('en-ZA')
                       : '—'}
                   </TableCell>
-                  <TableCell className="text-gray-500 text-sm">{l.parent_contact ?? '—'}</TableCell>
+                  <TableCell className="text-gray-500 text-sm">
+                    {l.parent_name || l.parent_contact ? (
+                      <>
+                        <span className="block text-gray-700">{l.parent_name ?? '—'}</span>
+                        {l.parent_contact && <span className="block text-xs text-gray-400">{l.parent_contact}</span>}
+                      </>
+                    ) : '—'}
+                  </TableCell>
                   <TableCell>
                     <div className="flex gap-1">
                       <button
@@ -120,6 +141,10 @@ export function LearnersTable({ learners, classes, pageOffset = 0 }: Props) {
         </div>
       )}
 
+      {canImport && (
+        <ImportLearnersDialog open={importOpen} onClose={() => setImportOpen(false)} classes={classes} />
+      )}
+
       <LearnerDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -142,7 +167,7 @@ export function LearnersTable({ learners, classes, pageOffset = 0 }: Props) {
             <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={confirmDelete} disabled={deleting}>
+            <Button loading={deleting} variant="destructive" onClick={confirmDelete} disabled={deleting}>
               {deleting ? 'Removing…' : 'Remove'}
             </Button>
           </DialogFooter>

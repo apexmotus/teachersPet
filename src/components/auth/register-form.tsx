@@ -8,6 +8,9 @@ import { completeOnboarding } from '@/app/actions/onboarding'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  EMPTY_SCHOOL_PICK, SchoolPicker, isSchoolPickComplete, schoolPickPayload, type SchoolPick,
+} from '@/components/onboarding/school-picker'
 import type { Role } from '@/lib/types/database'
 
 const ROLES: { value: Role; label: string }[] = [
@@ -43,7 +46,7 @@ export function RegisterForm({ confirmationFailed = false }: { confirmationFaile
 
   // Step 3 — school
   const [schoolAction, setSchoolAction] = useState<'join' | 'create'>('join')
-  const [joinCode, setJoinCode]         = useState('')
+  const [schoolPick, setSchoolPick]     = useState<SchoolPick>(EMPTY_SCHOOL_PICK)
   const [schoolName, setSchoolName]     = useState('')
   const [schoolAddress, setSchoolAddress] = useState('')
   const [emisNumber, setEmisNumber]     = useState('')
@@ -101,10 +104,16 @@ export function RegisterForm({ confirmationFailed = false }: { confirmationFaile
     setLoading(true)
 
     // School creation + profile update run server-side (bypasses RLS via admin client)
+    if (schoolAction === 'join' && !isSchoolPickComplete(schoolPick)) {
+      setError('Choose your school from the search results, or enter its join code.')
+      setLoading(false)
+      return
+    }
+
     const result = await completeOnboarding({
       name, surname, phone, idNumber, role,
       schoolAction,
-      joinCode,
+      ...(schoolAction === 'join' ? schoolPickPayload(schoolPick) : {}),
       schoolName,
       schoolAddress,
       emisNumber,
@@ -116,7 +125,7 @@ export function RegisterForm({ confirmationFailed = false }: { confirmationFaile
       return
     }
 
-    window.location.href = '/dashboard'
+    window.location.href = result.status === 'pending' ? '/pending' : '/dashboard'
   }
 
   if (confirmationEmail) {
@@ -182,7 +191,7 @@ export function RegisterForm({ confirmationFailed = false }: { confirmationFaile
               placeholder="At least 8 characters"
             />
           </div>
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button loading={loading} type="submit" className="w-full" disabled={loading}>
             {loading ? 'Creating account…' : 'Continue'}
           </Button>
           <p className="text-center text-sm text-gray-500">
@@ -254,16 +263,7 @@ export function RegisterForm({ confirmationFailed = false }: { confirmationFaile
           </div>
 
           {schoolAction === 'join' ? (
-            <div className="space-y-2">
-              <Label htmlFor="joinCode">School join code</Label>
-              <Input
-                id="joinCode" required
-                value={joinCode} onChange={(e) => setJoinCode(e.target.value)}
-                placeholder="e.g. ABC123"
-                className="uppercase tracking-widest"
-              />
-              <p className="text-xs text-gray-400">Ask your school administrator for the 6-character code.</p>
-            </div>
+            <SchoolPicker value={schoolPick} onChange={setSchoolPick} />
           ) : (
             <>
               <div className="space-y-2">
@@ -299,10 +299,14 @@ export function RegisterForm({ confirmationFailed = false }: { confirmationFaile
             <Button type="button" variant="outline" className="flex-1" onClick={() => setStep('profile')}>
               Back
             </Button>
-            <Button type="submit" className="flex-1" disabled={loading}>
+            <Button loading={loading} type="submit" className="flex-1" disabled={loading}>
               {loading ? 'Setting up…' : 'Finish setup'}
             </Button>
           </div>
+          <p className="text-xs text-center text-gray-500">
+            By finishing setup you agree to our{' '}
+            <Link href="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</Link>.
+          </p>
         </form>
       )}
     </div>

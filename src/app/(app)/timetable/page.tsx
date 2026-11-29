@@ -67,6 +67,7 @@ export default async function TimetablePage({
           .from('profiles')
           .select('id, name, surname, role')
           .eq('school_id', profile.school_id)
+          .eq('membership_status', 'approved')
           .order('surname')
       : Promise.resolve({ data: [] }),
     todayDow

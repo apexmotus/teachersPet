@@ -6,7 +6,10 @@ export type DocumentCategory = 'lesson_plan' | 'assessment' | 'memo' | 'admin' |
 export type LessonPlanStatus = 'draft' | 'submitted' | 'approved'
 export type BlackBookSeverity = 'minor' | 'moderate' | 'serious'
 export type OccurrenceStatus = 'upcoming' | 'active' | 'completed'
+export type MembershipStatus = 'pending' | 'approved' | 'rejected'
+export type Gender = 'male' | 'female' | 'other'
 export type NotificationType =
+  | 'staff_join_request'
   | 'lesson_plan_submitted'
   | 'lesson_plan_approved'
   | 'black_book_serious'
@@ -48,6 +51,12 @@ export interface Database {
           phone: string | null
           address: string | null
           onboarding_complete: boolean
+          membership_status: MembershipStatus
+          requested_at: string | null
+          approved_by: string | null
+          approved_at: string | null
+          rejected_at: string | null
+          rejection_reason: string | null
           created_at: string
         }
         Insert: {
@@ -60,6 +69,12 @@ export interface Database {
           phone?: string | null
           address?: string | null
           onboarding_complete?: boolean
+          membership_status?: MembershipStatus
+          requested_at?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          rejected_at?: string | null
+          rejection_reason?: string | null
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['profiles']['Insert']>
@@ -147,6 +162,10 @@ export interface Database {
           id_number: string | null
           date_of_birth: string | null
           parent_contact: string | null
+          gender: Gender | null
+          home_language: string | null
+          parent_name: string | null
+          parent_email: string | null
           created_at: string
         }
         Insert: {
@@ -158,6 +177,10 @@ export interface Database {
           id_number?: string | null
           date_of_birth?: string | null
           parent_contact?: string | null
+          gender?: Gender | null
+          home_language?: string | null
+          parent_name?: string | null
+          parent_email?: string | null
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['learners']['Insert']>
@@ -465,6 +488,9 @@ export interface Database {
           role: Role
           invited_by: string
           accepted_at: string | null
+          user_id: string | null
+          token_hash: string | null
+          expires_at: string | null
           created_at: string
         }
         Insert: {
@@ -474,6 +500,9 @@ export interface Database {
           role: Role
           invited_by: string
           accepted_at?: string | null
+          user_id?: string | null
+          token_hash?: string | null
+          expires_at?: string | null
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['staff_invitations']['Insert']>
@@ -481,6 +510,8 @@ export interface Database {
       }
     }
     Views: Record<string, never>
+    // Typing RPCs here makes supabase-js infer joins strictly, which breaks
+    // existing queries (no Relationships declared). Use the row types below.
     Functions: Record<string, never>
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
@@ -506,3 +537,11 @@ export type Reflection = Database['public']['Tables']['reflections']['Row']
 export type BlackBookEntry = Database['public']['Tables']['black_book_entries']['Row']
 export type Notification = Database['public']['Tables']['notifications']['Row']
 export type StaffInvitation = Database['public']['Tables']['staff_invitations']['Row']
+
+/** Row returned by the search_schools(q) RPC (migration 003). */
+export type SchoolSearchResult = {
+  id: string
+  name: string
+  address: string | null
+  emis_number: string | null
+}

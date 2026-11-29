@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { Profile } from '@/lib/types/database'
+import { Logo } from '@/components/brand/logo'
 import {
   LayoutDashboard,
   ClipboardList,
@@ -41,11 +42,13 @@ const ROLE_LABELS: Record<string, string> = {
 export function Sidebar({
   profile,
   unreadCount,
+  pendingApprovals = 0,
   mobileOpen = false,
   onClose,
 }: {
   profile: Profile
   unreadCount: number
+  pendingApprovals?: number
   mobileOpen?: boolean
   onClose?: () => void
 }) {
@@ -69,13 +72,8 @@ export function Sidebar({
     >
       {/* Logo */}
       <div className="flex items-center gap-2 px-6 py-5 border-b border-sidebar-border">
-        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm">
-          🐾
-        </div>
-        <div className="leading-tight">
-          <p className="text-sm font-bold text-white">Teacher&apos;s PET</p>
-          <p className="text-[10px] text-white/50">Innobuntu Group</p>
-        </div>
+        <Logo className="h-12" />
+        <p className="text-[10px] text-white/50 self-end mb-0.5">Innobuntu Group</p>
       </div>
 
       {/* Profile chip + notification bell (bell hidden on mobile — shown in top bar instead) */}
@@ -113,6 +111,16 @@ export function Sidebar({
             >
               <Icon className="w-4 h-4 shrink-0" />
               {label}
+              {href === '/staff' && pendingApprovals > 0 && (
+                <span
+                  className={`ml-auto min-w-5 h-5 px-1.5 rounded-full text-[11px] font-semibold flex items-center justify-center ${
+                    active ? 'bg-white text-primary' : 'bg-primary text-white'
+                  }`}
+                  aria-label={`${pendingApprovals} pending approval${pendingApprovals === 1 ? '' : 's'}`}
+                >
+                  {pendingApprovals}
+                </span>
+              )}
             </Link>
           )
         })}

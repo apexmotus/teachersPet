@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { createLearner, updateLearner } from '@/app/actions/learners'
-import type { Learner, Class } from '@/lib/types/database'
+import { EMPTY_LEARNER, GENDER_LABELS, HOME_LANGUAGES, dobFromSAId, type LearnerInput } from '@/lib/learners'
+import type { Learner, Class, Gender } from '@/lib/types/database'
 
 interface Props {
   open: boolean
@@ -17,33 +18,12 @@ interface Props {
 }
 
 type Nationality = 'SA' | 'other'
+type Fields = LearnerInput & { class_id: string; nationality: Nationality }
 
-const EMPTY = {
-  name: '',
-  surname: '',
-  class_id: '',
-  nationality: 'SA' as Nationality,
-  id_number: '',
-  date_of_birth: '',
-  parent_contact: '',
-}
-
-/** Derive YYYY-MM-DD from first 6 digits of a SA ID number (YYMMDD). */
-function dobFromSAId(id: string): string {
-  if (id.length < 6) return ''
-  const yy = id.slice(0, 2)
-  const mm = id.slice(2, 4)
-  const dd = id.slice(4, 6)
-  const mmNum = parseInt(mm, 10)
-  const ddNum = parseInt(dd, 10)
-  if (mmNum < 1 || mmNum > 12 || ddNum < 1 || ddNum > 31) return ''
-  const currentYY = new Date().getFullYear() % 100
-  const yyyy = parseInt(yy, 10) <= currentYY ? `20${yy}` : `19${yy}`
-  return `${yyyy}-${mm}-${dd}`
-}
+const EMPTY: Fields = { ...EMPTY_LEARNER, class_id: '', nationality: 'SA' }
 
 export function LearnerDialog({ open, onClose, classes, learner }: Props) {
-  const [fields, setFields] = useState(EMPTY)
+  const [fields, setFields] = useState<Fields>(EMPTY)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,7 +37,11 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
         nationality: hasSAId ? 'SA' : 'other',
         id_number: learner.id_number ?? '',
         date_of_birth: learner.date_of_birth ?? '',
+        gender: learner.gender ?? '',
+        home_language: learner.home_language ?? '',
+        parent_name: learner.parent_name ?? '',
         parent_contact: learner.parent_contact ?? '',
+        parent_email: learner.parent_email ?? '',
       })
     } else {
       setFields({ ...EMPTY, class_id: classes[0]?.id ?? '' })
@@ -65,7 +49,7 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
     setError(null)
   }, [learner, open, classes])
 
-  function set<K extends keyof typeof EMPTY>(key: K, value: typeof EMPTY[K]) {
+  function set<K extends keyof Fields>(key: K, value: Fields[K]) {
     setFields((prev) => ({ ...prev, [key]: value }))
     setError(null)
   }
@@ -101,9 +85,13 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
       name: fields.name,
       surname: fields.surname,
       class_id: fields.class_id,
-      id_number: isSA ? (fields.id_number || null) : null,
-      date_of_birth: fields.date_of_birth || null,
-      parent_contact: fields.parent_contact || null,
+      id_number: isSA ? fields.id_number : '',
+      date_of_birth: fields.date_of_birth,
+      gender: fields.gender,
+      home_language: fields.home_language,
+      parent_name: fields.parent_name,
+      parent_contact: fields.parent_contact,
+      parent_email: fields.parent_email,
     }
     const result = learner
       ? await updateLearner(learner.id, payload)
@@ -116,7 +104,7 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{learner ? 'Edit learner' : 'Add learner'}</DialogTitle>
         </DialogHeader>
@@ -151,6 +139,37 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Gender + home language */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Gender</Label>
+              <Select value={fields.gender} onValueChange={(v) => set('gender', (v ?? '') as Gender | '')}>
+                <SelectTrigger>
+                  <span className="flex-1 text-left text-sm">
+                    {fields.gender ? GENDER_LABELS[fields.gender] : <span className="text-gray-400">Not set</span>}
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.entries(GENDER_LABELS) as [Gender, string][]).map(([v, l]) => (
+                    <SelectItem key={v} value={v}>{l}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="home_language">Home language</Label>
+              <Input
+                id="home_language"
+                list="home-languages"
+                value={fields.home_language}
+                onChange={(e) => set('home_language', e.target.value)}
+              />
+              <datalist id="home-languages">
+                {HOME_LANGUAGES.map((l) => <option key={l} value={l} />)}
+              </datalist>
+            </div>
           </div>
 
           {/* Nationality toggle */}
@@ -208,15 +227,35 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
             </div>
           )}
 
-          {/* Parent contact */}
-          <div className="space-y-1.5">
-            <Label htmlFor="parent_contact">Parent / guardian contact</Label>
-            <Input
-              id="parent_contact"
-              placeholder="Phone or email"
-              value={fields.parent_contact}
-              onChange={(e) => set('parent_contact', e.target.value)}
-            />
+          {/* Parent / guardian */}
+          <div className="space-y-3 rounded-lg border border-gray-100 bg-gray-50/60 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Parent / guardian</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="parent_name">Name</Label>
+              <Input id="parent_name" value={fields.parent_name} onChange={(e) => set('parent_name', e.target.value)} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="parent_contact">Phone</Label>
+                <Input
+                  id="parent_contact"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="082 000 0000"
+                  value={fields.parent_contact}
+                  onChange={(e) => set('parent_contact', e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="parent_email">Email</Label>
+                <Input
+                  id="parent_email"
+                  type="email"
+                  value={fields.parent_email}
+                  onChange={(e) => set('parent_email', e.target.value)}
+                />
+              </div>
+            </div>
           </div>
 
           {error && <p className="text-sm text-red-600">{error}</p>}
@@ -224,7 +263,7 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button loading={saving} onClick={handleSave} disabled={saving}>
             {saving ? 'Saving…' : learner ? 'Save changes' : 'Add learner'}
           </Button>
         </DialogFooter>

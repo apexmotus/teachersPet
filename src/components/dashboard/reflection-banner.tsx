@@ -55,7 +55,7 @@ export function ReflectionBanner({ todayReflection, date, showPrompt }: Reflecti
         className="bg-white text-sm"
       />
       {error && <p className="text-xs text-red-600">{error}</p>}
-      <Button
+      <Button loading={saving}
         size="sm"
         onClick={handleSubmit}
         disabled={saving || notes.trim().length < 10}

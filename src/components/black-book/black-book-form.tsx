@@ -184,7 +184,7 @@ export function BlackBookForm({
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <Button
+      <Button loading={saving}
         onClick={handleSubmit}
         disabled={saving || !fields.learner_id || !fields.class_id || fields.description.trim().length < 5}
         className="w-full"

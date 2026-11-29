@@ -98,6 +98,7 @@ export default async function LearnersPage({
         learners={learnersWithClass}
         classes={classes ?? []}
         pageOffset={offset}
+        canImport={['dh', 'dp', 'principal'].includes(profile.role)}
       />
       <Paginator page={pagination.page} totalPages={pagination.totalPages} baseUrl={baseUrl} />
     </div>

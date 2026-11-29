@@ -111,7 +111,7 @@ export function AnnouncementComposer({ schoolId, createdBy }: { schoolId: string
 
               <div className="flex gap-2 justify-end">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={loading}>
+                <Button loading={loading} type="submit" disabled={loading}>
                   {loading ? 'Posting…' : 'Post'}
                 </Button>
               </div>

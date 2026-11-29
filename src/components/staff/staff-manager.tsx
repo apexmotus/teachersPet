@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent } from '@/components/ui/card'
-import { InviteDialog } from './invite-dialog'
+import { AddStaffDialog } from './add-staff-dialog'
+import { ImportStaffDialog } from './import-staff-dialog'
 import { resendInvitation, revokeInvitation } from '@/app/actions/staff'
-import { UserPlus, Mail, Trash2 } from 'lucide-react'
+import { UserPlus, Mail, Trash2, FileUp } from 'lucide-react'
 import type { StaffInvitation } from '@/lib/types/database'
 
 const ROLE_LABELS: Record<string, string> = {
@@ -38,22 +39,42 @@ type InviteRow = StaffInvitation & {
 interface Props {
   staffMembers: StaffMember[]
   pendingInvites: InviteRow[]
+  /** Principal + DP can add staff and manage invitations; DHs can only view */
+  canManage: boolean
 }
 
-export function StaffManager({ staffMembers, pendingInvites }: Props) {
-  const [inviteOpen, setInviteOpen] = useState(false)
-  const [busyId, setBusyId] = useState<string | null>(null)
+function inviteStatus(inv: InviteRow): { label: string; className: string } {
+  if (inv.accepted_at) return { label: 'Accepted', className: 'bg-green-50 text-green-700' }
+  if (!inv.expires_at) return { label: 'Invited', className: 'bg-blue-50 text-blue-700' }
+  const msLeft = new Date(inv.expires_at).getTime() - Date.now()
+  if (msLeft <= 0) return { label: 'Expired', className: 'bg-red-50 text-red-700' }
+  const days = Math.ceil(msLeft / (24 * 60 * 60 * 1000))
+  return { label: `Invited · expires in ${days} day${days === 1 ? '' : 's'}`, className: 'bg-blue-50 text-blue-700' }
+}
 
-  async function handleResend(id: string) {
+export function StaffManager({ staffMembers, pendingInvites, canManage }: Props) {
+  const [addOpen, setAddOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+
+  async function handleResend(id: string, email: string) {
     setBusyId(id)
-    await resendInvitation(id)
+    setMessage(null)
+    const result = await resendInvitation(id)
     setBusyId(null)
+    if (!result.ok) setMessage({ tone: 'error', text: result.error })
+    else if (!result.emailSent) setMessage({ tone: 'error', text: `New link created, but the email to ${email} could not be sent.` })
+    else setMessage({ tone: 'ok', text: `Invitation re-sent to ${email}. The new link is valid for 7 days.` })
   }
 
-  async function handleRevoke(id: string) {
+  async function handleRevoke(id: string, email: string) {
+    if (!window.confirm(`Revoke the invitation for ${email}? Their unused account will be deleted.`)) return
     setBusyId(id)
-    await revokeInvitation(id)
+    setMessage(null)
+    const result = await revokeInvitation(id)
     setBusyId(null)
+    if (!result.ok) setMessage({ tone: 'error', text: result.error })
   }
 
   return (
@@ -63,9 +84,16 @@ export function StaffManager({ staffMembers, pendingInvites }: Props) {
           <h2 className="text-lg font-semibold text-gray-900">Current staff</h2>
           <p className="text-sm text-gray-500">{staffMembers.length} member{staffMembers.length !== 1 ? 's' : ''}</p>
         </div>
-        <Button onClick={() => setInviteOpen(true)} className="gap-2">
-          <UserPlus className="w-4 h-4" /> Invite staff
-        </Button>
+        {canManage && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-2">
+              <FileUp className="w-4 h-4" /> Import CSV
+            </Button>
+            <Button onClick={() => setAddOpen(true)} className="gap-2">
+              <UserPlus className="w-4 h-4" /> Add staff
+            </Button>
+          </div>
+        )}
       </div>
 
       <Card>
@@ -96,7 +124,10 @@ export function StaffManager({ staffMembers, pendingInvites }: Props) {
 
       {pendingInvites.length > 0 && (
         <>
-          <h2 className="text-lg font-semibold text-gray-900">Pending invitations</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Invitations</h2>
+          {message && (
+            <p className={`text-sm ${message.tone === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{message.text}</p>
+          )}
           <Card>
             <CardContent className="py-0">
               <div className="divide-y divide-gray-50">
@@ -114,20 +145,21 @@ export function StaffManager({ staffMembers, pendingInvites }: Props) {
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ROLE_COLORS[inv.role] ?? 'bg-gray-100 text-gray-700'}`}>
                         {ROLE_LABELS[inv.role] ?? inv.role}
                       </span>
-                      {inv.accepted_at ? (
-                        <Badge variant="secondary" className="text-green-600 text-xs">Accepted</Badge>
-                      ) : (
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${inviteStatus(inv).className}`}>
+                        {inviteStatus(inv).label}
+                      </span>
+                      {!inv.accepted_at && canManage && (
                         <>
                           <button
-                            onClick={() => handleResend(inv.id)}
+                            onClick={() => handleResend(inv.id, inv.email)}
                             disabled={busyId === inv.id}
                             className="p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
-                            title="Resend invitation"
+                            title="Re-send invitation"
                           >
-                            <Mail className="w-3.5 h-3.5" />
+                            {busyId === inv.id ? <Spinner className="text-xs" /> : <Mail className="w-3.5 h-3.5" />}
                           </button>
                           <button
-                            onClick={() => handleRevoke(inv.id)}
+                            onClick={() => handleRevoke(inv.id, inv.email)}
                             disabled={busyId === inv.id}
                             className="p-1.5 rounded hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors"
                             title="Revoke invitation"
@@ -145,7 +177,12 @@ export function StaffManager({ staffMembers, pendingInvites }: Props) {
         </>
       )}
 
-      <InviteDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      {canManage && (
+        <>
+          <AddStaffDialog open={addOpen} onClose={() => setAddOpen(false)} />
+          <ImportStaffDialog open={importOpen} onClose={() => setImportOpen(false)} />
+        </>
+      )}
     </div>
   )
 }

@@ -2,6 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { BarChart2, ClipboardList, BookOpen } from 'lucide-react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faCheck } from '@fortawesome/free-solid-svg-icons'
 import Link from 'next/link'
 
 interface LeadershipDashboardSectionProps {
@@ -77,7 +79,9 @@ export function LeadershipDashboardSection({
         </CardHeader>
         <CardContent>
           {classesWithNoRegister.length === 0 ? (
-            <p className="text-sm text-green-600 font-medium">All classes done ✓</p>
+            <p className="text-sm text-green-600 font-medium">
+              All classes done <FontAwesomeIcon icon={faCheck} className="ml-1" />
+            </p>
           ) : (
             <div className="space-y-1.5">
               {classesWithNoRegister.slice(0, 4).map((cls) => (

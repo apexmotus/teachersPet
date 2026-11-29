@@ -87,6 +87,7 @@ export async function createBlackBookEntry(payload: BlackBookPayload): Promise<C
       .from('profiles')
       .select('id')
       .eq('school_id', ctx.schoolId)
+      .eq('membership_status', 'approved')
       .eq('role', 'principal')
     for (const p of principals ?? []) {
       await createNotification({

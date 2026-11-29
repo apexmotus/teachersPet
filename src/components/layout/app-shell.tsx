@@ -3,16 +3,19 @@
 import { useState } from 'react'
 import { Menu } from 'lucide-react'
 import { Sidebar } from './sidebar'
+import { Logo } from '@/components/brand/logo'
 import { NotificationBell } from '@/components/notifications/notification-bell'
 import type { Profile } from '@/lib/types/database'
 
 export function AppShell({
   profile,
   unreadCount,
+  pendingApprovals = 0,
   children,
 }: {
   profile: Profile
   unreadCount: number
+  pendingApprovals?: number
   children: React.ReactNode
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -28,10 +31,7 @@ export function AppShell({
         >
           <Menu className="w-5 h-5" />
         </button>
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-xs">🐾</div>
-          <span className="text-sm font-bold text-white">Teacher&apos;s PET</span>
-        </div>
+        <Logo className="h-8" />
         <NotificationBell userId={profile.id} initialUnreadCount={unreadCount} />
       </header>
 
@@ -47,6 +47,7 @@ export function AppShell({
       <Sidebar
         profile={profile}
         unreadCount={unreadCount}
+        pendingApprovals={pendingApprovals}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />

@@ -107,7 +107,7 @@ export function ClassesManager({ classes }: Props) {
           {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
-            <Button variant="destructive" onClick={confirmDelete} disabled={deleting}>
+            <Button loading={deleting} variant="destructive" onClick={confirmDelete} disabled={deleting}>
               {deleting ? 'Deleting…' : 'Delete'}
             </Button>
           </DialogFooter>

@@ -110,7 +110,7 @@ export function ClassDialog({ open, onClose, cls }: Props) {
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button loading={saving} onClick={handleSave} disabled={saving}>
             {saving ? 'Saving…' : cls ? 'Save changes' : 'Add class'}
           </Button>
         </DialogFooter>

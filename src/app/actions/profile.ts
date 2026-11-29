@@ -2,14 +2,12 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import type { Role } from '@/lib/types/database'
 
 export type UpdateProfilePayload = {
   name: string
   surname: string
   phone: string
   idNumber: string
-  role: Role
   address: string
 }
 
@@ -22,6 +20,8 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<Upda
   const { data: { user }, error: authErr } = await supabase.auth.getUser()
   if (authErr || !user) return { ok: false, error: 'Not authenticated.' }
 
+  // Role, school and approval status are deliberately not editable here —
+  // they change only through the approval / staff-management flows.
   const admin = createAdminClient()
   const { error } = await admin
     .from('profiles')
@@ -30,7 +30,6 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<Upda
       surname:   payload.surname,
       phone:     payload.phone    || null,
       id_number: payload.idNumber || null,
-      role:      payload.role,
       address:   payload.address  || null,
     })
     .eq('id', user.id)

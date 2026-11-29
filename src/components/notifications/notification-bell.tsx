@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { Bell, X, BookOpen, BookMarked, AlertCircle } from 'lucide-react'
+import { Bell, X, BookOpen, BookMarked, AlertCircle, UserPlus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { markAllNotificationsRead } from '@/app/actions/notifications'
 import type { Notification, NotificationType } from '@/lib/types/database'
@@ -16,6 +16,9 @@ function notifIcon(type: NotificationType) {
   if (type === 'lesson_plan_submitted' || type === 'lesson_plan_approved') {
     return <BookOpen className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
   }
+  if (type === 'staff_join_request') {
+    return <UserPlus className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+  }
   if (type === 'black_book_serious') {
     return <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
   }
@@ -26,6 +29,7 @@ function notifLink(n: Notification): string {
   const data = n.data as Record<string, string>
   if (data.lesson_plan_id) return `/lesson-plans/${data.lesson_plan_id}`
   if (data.black_book_entry_id) return `/black-book/${data.black_book_entry_id}`
+  if (n.type === 'staff_join_request') return '/staff'
   return '/dashboard'
 }
 

@@ -6,6 +6,10 @@ import { completeOnboarding } from '@/app/actions/onboarding'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  EMPTY_SCHOOL_PICK, SchoolPicker, isSchoolPickComplete, schoolPickPayload, type SchoolPick,
+} from '@/components/onboarding/school-picker'
+import { Logo } from '@/components/brand/logo'
 import type { Profile, Role } from '@/lib/types/database'
 
 const ROLES: { value: Role; label: string }[] = [
@@ -33,7 +37,7 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
 
   // School fields
   const [schoolAction, setSchoolAction] = useState<'join' | 'create'>('join')
-  const [joinCode, setJoinCode]         = useState('')
+  const [schoolPick, setSchoolPick]     = useState<SchoolPick>(EMPTY_SCHOOL_PICK)
   const [schoolName, setSchoolName]     = useState('')
   const [schoolAddress, setSchoolAddress] = useState('')
   const [emisNumber, setEmisNumber]     = useState('')
@@ -63,10 +67,16 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
     setError(null)
     setLoading(true)
 
+    if (schoolAction === 'join' && !isSchoolPickComplete(schoolPick)) {
+      setError('Choose your school from the search results, or enter its join code.')
+      setLoading(false)
+      return
+    }
+
     const result = await completeOnboarding({
       name, surname, phone, idNumber, role,
       schoolAction,
-      joinCode,
+      ...(schoolAction === 'join' ? schoolPickPayload(schoolPick) : {}),
       schoolName,
       schoolAddress,
       emisNumber,
@@ -78,7 +88,7 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
       return
     }
 
-    window.location.href = '/dashboard'
+    window.location.href = result.status === 'pending' ? '/pending' : '/dashboard'
   }
 
   return (
@@ -86,16 +96,10 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold">
-              🐾
-            </div>
-            <span className="text-2xl font-bold text-white">Teacher&apos;s</span>
-            <span className="text-2xl font-bold text-primary">PET</span>
-          </div>
+          <Logo priority className="h-20 mx-auto mb-2" />
           <p className="text-sm text-white/60">
             {hasSchool
-              ? 'You\'ve been invited — just fill in your details'
+              ? 'You\'ve been added by your school — check your details'
               : 'Let\'s finish setting up your account'}
           </p>
         </div>
@@ -126,8 +130,14 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
           {step === 'profile' && (
             <form onSubmit={handleProfileStep} className="space-y-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Tell us about yourself</h2>
-                <p className="text-sm text-gray-500 mt-1">This personalises your experience.</p>
+                <h2 className="text-xl font-bold text-gray-900">
+                  {hasSchool ? 'Review your details' : 'Tell us about yourself'}
+                </h2>
+                <p className="text-sm text-gray-500 mt-1">
+                  {hasSchool
+                    ? 'Your school filled these in. Correct anything that is wrong.'
+                    : 'This personalises your experience.'}
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
@@ -163,14 +173,19 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
               </div>
               <div className="space-y-2">
                 <Label htmlFor="role">I am a</Label>
-                <select
-                  id="role" value={role} onChange={(e) => setRole(e.target.value as Role)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
-                >
-                  {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                </select>
+                {hasSchool ? (
+                  // Set by the principal who added them
+                  <Input id="role" value={ROLES.find((r) => r.value === role)?.label ?? role} disabled className="bg-gray-50 text-gray-500" />
+                ) : (
+                  <select
+                    id="role" value={role} onChange={(e) => setRole(e.target.value as Role)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </select>
+                )}
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button loading={loading} type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Setting up…' : hasSchool ? 'Finish setup' : 'Continue'}
               </Button>
             </form>
@@ -202,16 +217,7 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
               </div>
 
               {schoolAction === 'join' ? (
-                <div className="space-y-2">
-                  <Label htmlFor="joinCode">School join code</Label>
-                  <Input
-                    id="joinCode" required
-                    value={joinCode} onChange={(e) => setJoinCode(e.target.value)}
-                    placeholder="ABC123"
-                    className="uppercase tracking-widest"
-                  />
-                  <p className="text-xs text-gray-400">Ask your school administrator for the 6-character code.</p>
-                </div>
+                <SchoolPicker value={schoolPick} onChange={setSchoolPick} />
               ) : (
                 <>
                   <div className="space-y-2">
@@ -241,7 +247,7 @@ export function OnboardingForm({ profile, hasSchool }: { profile: Profile; hasSc
                     Back
                   </Button>
                 )}
-                <Button type="submit" className="flex-1" disabled={loading}>
+                <Button loading={loading} type="submit" className="flex-1" disabled={loading}>
                   {loading ? 'Setting up…' : 'Finish setup'}
                 </Button>
               </div>

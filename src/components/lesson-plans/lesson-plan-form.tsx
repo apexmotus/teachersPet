@@ -197,13 +197,13 @@ export function LessonPlanForm({ classes, subjects, plan, isLeadership }: Props)
         <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
 
         {!isReadOnly && (
-          <Button onClick={handleSave} disabled={saving || submitting}>
+          <Button loading={saving} onClick={handleSave} disabled={saving || submitting}>
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create draft'}
           </Button>
         )}
 
         {isEdit && plan?.status === 'draft' && !isLeadership && (
-          <Button
+          <Button loading={submitting}
             variant="secondary"
             onClick={handleSubmit}
             disabled={submitting || saving}
@@ -213,7 +213,7 @@ export function LessonPlanForm({ classes, subjects, plan, isLeadership }: Props)
         )}
 
         {isEdit && plan?.status === 'submitted' && isLeadership && (
-          <Button
+          <Button loading={approving}
             className="bg-green-600 hover:bg-green-700 text-white"
             onClick={handleApprove}
             disabled={approving}

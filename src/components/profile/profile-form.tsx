@@ -10,12 +10,12 @@ import { Badge } from '@/components/ui/badge'
 import { Copy, Check } from 'lucide-react'
 import type { Profile, Role } from '@/lib/types/database'
 
-const ROLES: { value: Role; label: string }[] = [
-  { value: 'teacher',   label: 'Teacher' },
-  { value: 'dh',        label: 'Departmental Head (DH)' },
-  { value: 'dp',        label: 'Deputy Principal (DP)' },
-  { value: 'principal', label: 'Principal' },
-]
+const ROLE_LABELS: Record<Role, string> = {
+  teacher:   'Teacher',
+  dh:        'Departmental Head (DH)',
+  dp:        'Deputy Principal (DP)',
+  principal: 'Principal',
+}
 
 type School = { name: string; join_code: string; address: string | null; emis_number: string | null } | null
 
@@ -25,7 +25,6 @@ export function ProfileForm({ profile, school, email }: { profile: Profile; scho
   const [phone, setPhone]       = useState(profile.phone ?? '')
   const [idNumber, setIdNumber] = useState(profile.id_number ?? '')
   const [address, setAddress]   = useState(profile.address ?? '')
-  const [role, setRole]         = useState<Role>(profile.role)
   const [saving, setSaving]     = useState(false)
   const [saved, setSaved]       = useState(false)
   const [error, setError]       = useState<string | null>(null)
@@ -37,7 +36,7 @@ export function ProfileForm({ profile, school, email }: { profile: Profile; scho
     setSaved(false)
     setError(null)
 
-    const result = await updateProfile({ name, surname, phone, idNumber, role, address })
+    const result = await updateProfile({ name, surname, phone, idNumber, address })
 
     setSaving(false)
     if (!result.ok) { setError(result.error); return }
@@ -141,16 +140,12 @@ export function ProfileForm({ profile, school, email }: { profile: Profile; scho
 
             <div className="space-y-2">
               <Label htmlFor="role">Role</Label>
-              <select
-                id="role" value={role} onChange={(e) => setRole(e.target.value as Role)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
+              <Input id="role" value={ROLE_LABELS[profile.role]} disabled className="bg-gray-50 text-gray-500" />
+              <p className="text-xs text-gray-400">Your role is managed by your school&apos;s principal.</p>
             </div>
 
             <div className="flex items-center gap-3 pt-1">
-              <Button type="submit" disabled={saving}>
+              <Button loading={saving} type="submit" disabled={saving}>
                 {saving ? 'Saving…' : 'Save changes'}
               </Button>
               {saved && <Badge variant="secondary" className="text-green-600">Saved</Badge>}

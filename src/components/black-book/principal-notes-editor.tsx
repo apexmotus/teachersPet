@@ -40,7 +40,7 @@ export function PrincipalNotesEditor({ entryId, existingNotes }: PrincipalNotesE
         />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex items-center gap-3">
-          <Button
+          <Button loading={saving}
             size="sm"
             onClick={handleSave}
             disabled={saving || notes.trim().length < 5}

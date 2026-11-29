@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 
   let query = supabase
     .from('learners')
-    .select('surname, name, class_id, classes(name, grade), date_of_birth, parent_contact, id_number')
+    .select('surname, name, class_id, classes(name, grade), date_of_birth, gender, home_language, parent_name, parent_contact, parent_email, id_number')
     .eq('school_id', profile.school_id)
     .order('surname')
 
@@ -48,7 +48,11 @@ export async function GET(req: NextRequest) {
     class_id: string
     classes: { name: string; grade: number } | null
     date_of_birth: string | null
+    gender: string | null
+    home_language: string | null
+    parent_name: string | null
     parent_contact: string | null
+    parent_email: string | null
     id_number?: string | null
   }
 
@@ -56,7 +60,10 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   const learners = (rawLearners ?? []) as LearnerExportRow[]
 
-  const headers = ['Surname', 'Name', 'Class', 'Grade', 'ID Number', 'Date of Birth', 'Parent Contact']
+  const headers = [
+    'Surname', 'Name', 'Class', 'Grade', 'ID Number', 'Date of Birth', 'Gender', 'Home Language',
+    'Parent Name', 'Parent Contact', 'Parent Email',
+  ]
   const rows = learners.map((l) => [
     l.surname ?? '',
     l.name ?? '',
@@ -64,7 +71,11 @@ export async function GET(req: NextRequest) {
     l.classes?.grade != null ? String(l.classes.grade) : '',
     l.id_number ?? '',
     l.date_of_birth ?? '',
+    l.gender ?? '',
+    l.home_language ?? '',
+    l.parent_name ?? '',
     l.parent_contact ?? '',
+    l.parent_email ?? '',
   ])
 
   const todayStr = new Date().toISOString().split('T')[0]

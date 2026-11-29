@@ -32,8 +32,24 @@ export default async function AppLayout({
     redirect('/onboarding')
   }
 
+  // Pending / rejected members only get the status + profile page
+  if (profile.membership_status !== 'approved') {
+    redirect('/pending')
+  }
+
+  // Approval queue badge on the Staff link (Principal + DP only)
+  let pendingApprovals = 0
+  if (profile.role === 'principal' || profile.role === 'dp') {
+    const { count } = await supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', profile.school_id)
+      .eq('membership_status', 'pending')
+    pendingApprovals = count ?? 0
+  }
+
   return (
-    <AppShell profile={profile} unreadCount={unreadCount ?? 0}>
+    <AppShell profile={profile} unreadCount={unreadCount ?? 0} pendingApprovals={pendingApprovals}>
       {children}
     </AppShell>
   )
