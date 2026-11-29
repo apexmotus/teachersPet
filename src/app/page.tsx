@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBullseye, faEarthAfrica } from '@fortawesome/free-solid-svg-icons'
 import { Logo } from '@/components/brand/logo'
+import { getSiteUrl } from '@/lib/site-url'
 import {
   Clock,
   ShieldCheck,
@@ -31,40 +32,101 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
-const JSON_LD = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'Organization',
-      '@id': 'https://www.innobuntu.co.za/#organization',
-      name: 'Innobuntu Group',
-      url: 'https://www.innobuntu.co.za',
-      contactPoint: [
-        { '@type': 'ContactPoint', telephone: '+27-65-840-4432', contactType: 'customer service' },
-        { '@type': 'ContactPoint', telephone: '+27-69-219-9227', contactType: 'customer service' },
-      ],
-      email: 'info@innobuntu.co.za',
-      address: { '@type': 'PostalAddress', addressLocality: 'Rustenburg', addressCountry: 'ZA' },
-      description:
-        "Innobuntu Group is a forward-thinking African technology company driven by innovation and the Ubuntu philosophy — 'I am because we are.'",
-    },
-    {
-      '@type': 'SoftwareApplication',
-      name: "Teacher's PET",
-      applicationCategory: 'EducationApplication',
-      operatingSystem: 'Web',
-      description:
-        "Teacher's PET is an EdTech solution by Innobuntu Group that digitises school administration — attendance, lesson plans, learner records, and communication — in one platform.",
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'ZAR', availability: 'https://schema.org/InStock' },
-      publisher: { '@id': 'https://www.innobuntu.co.za/#organization' },
-    },
-    {
-      '@type': 'WebSite',
-      url: '/',
-      name: "Teacher's PET",
-      publisher: { '@id': 'https://www.innobuntu.co.za/#organization' },
-    },
-  ],
+const FAQS = [
+  {
+    q: "What is Teacher's PET?",
+    a: "Teacher's PET is a web-based school administration platform by Innobuntu Group. It replaces paper registers and spreadsheets with one place for attendance, learner records, lesson plans, timetables, learner conduct and staff management.",
+  },
+  {
+    q: 'Who is it for?',
+    a: 'Schools in South Africa and across Africa. Teachers, heads of department, deputy principals and principals each get access suited to their role.',
+  },
+  {
+    q: 'What can teachers and school leaders do with it?',
+    a: 'Take daily class attendance, keep learner and parent contact records, import class lists from a CSV file, plan and submit lesson plans, manage the timetable, record learner incidents in the black book, share announcements, and add or approve staff.',
+  },
+  {
+    q: 'How much does it cost?',
+    a: "Creating a Teacher's PET account is free.",
+  },
+  {
+    q: 'How do teachers join their school?',
+    a: 'A teacher registers and finds their school by name, EMIS number, town or school code, and the principal or deputy principal approves the request. School leaders can also add staff directly, who then receive an email to set their password.',
+  },
+  {
+    q: 'How is learner information protected?',
+    a: "Each school can only see its own data, and access depends on each staff member's role. Personal information is handled in line with the Protection of Personal Information Act (POPIA), as set out in our Privacy Policy.",
+  },
+  {
+    q: 'Do I need to install anything?',
+    a: "No. Teacher's PET runs in the web browser on a phone, tablet or computer.",
+  },
+]
+
+function buildJsonLd(siteUrl: string) {
+  const orgId = `${siteUrl}/#organization`
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': orgId,
+        name: 'Innobuntu Group',
+        url: siteUrl,
+        logo: `${siteUrl}/logo.png`,
+        email: 'info@innobuntu.co.za',
+        contactPoint: [
+          { '@type': 'ContactPoint', telephone: '+27-65-840-4432', contactType: 'customer service', areaServed: 'ZA', availableLanguage: 'en' },
+          { '@type': 'ContactPoint', telephone: '+27-69-219-9227', contactType: 'customer service', areaServed: 'ZA', availableLanguage: 'en' },
+        ],
+        address: { '@type': 'PostalAddress', addressLocality: 'Rustenburg', addressRegion: 'North West', addressCountry: 'ZA' },
+        description:
+          "Innobuntu Group is a forward-thinking African technology company driven by innovation and the Ubuntu philosophy — 'I am because we are.'",
+      },
+      {
+        '@type': 'WebApplication',
+        '@id': `${siteUrl}/#app`,
+        name: "Teacher's PET",
+        url: siteUrl,
+        image: `${siteUrl}/opengraph-image`,
+        applicationCategory: 'EducationalApplication',
+        operatingSystem: 'Web browser',
+        browserRequirements: 'Requires a modern web browser',
+        inLanguage: 'en-ZA',
+        areaServed: { '@type': 'Country', name: 'South Africa' },
+        audience: { '@type': 'EducationalAudience', educationalRole: 'teacher' },
+        description:
+          "Teacher's PET is an EdTech platform by Innobuntu Group that digitises school administration — attendance, learner records, lesson plans, timetables, announcements and staff management — in one place.",
+        featureList: [
+          'Daily class attendance registers',
+          'Learner records with parent contacts and CSV import',
+          'Lesson plan submission and tracking',
+          'School timetable',
+          'Black book for learner incidents',
+          'School announcements',
+          'Staff onboarding and join-request approval',
+        ],
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'ZAR', availability: 'https://schema.org/InStock' },
+        publisher: { '@id': orgId },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "Teacher's PET",
+        inLanguage: 'en-ZA',
+        publisher: { '@id': orgId },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: FAQS.map(({ q, a }) => ({
+          '@type': 'Question',
+          name: q,
+          acceptedAnswer: { '@type': 'Answer', text: a },
+        })),
+      },
+    ],
+  }
 }
 
 const FEATURES = [
@@ -112,12 +174,13 @@ export default async function LandingPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const isLoggedIn = !!user
+  const jsonLd = buildJsonLd(getSiteUrl())
 
   return (
     <div className="min-h-screen bg-white text-gray-900 font-sans">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       {/* ── NAV ─────────────────────────────────────────────────────── */}
@@ -133,6 +196,7 @@ export default async function LandingPage() {
           <nav className="hidden md:flex items-center gap-7 text-sm text-white/70">
             <a href="#about" className="hover:text-white transition-colors">About</a>
             <a href="#products" className="hover:text-white transition-colors">Products</a>
+            <a href="#faq" className="hover:text-white transition-colors">FAQ</a>
             <a href="#contact" className="hover:text-white transition-colors">Contact</a>
           </nav>
 
@@ -181,7 +245,7 @@ export default async function LandingPage() {
           </h1>
           <p className="mt-6 text-white/60 text-lg md:text-xl max-w-2xl leading-relaxed">
             We build technology that empowers communities and transforms industries — guided by the African philosophy that{' '}
-            <em className="text-white/80 not-italic">"I am because we are."</em>
+            <em className="text-white/80 not-italic">&ldquo;I am because we are.&rdquo;</em>
           </p>
           <p className="mt-3 text-white/50 text-base max-w-xl leading-relaxed">
             Our flagship product, <strong className="text-white font-semibold">Teacher&apos;s PET</strong>, is digitising school administration across Africa — one classroom at a time.
@@ -220,7 +284,7 @@ export default async function LandingPage() {
             We Are Innobuntu
           </h2>
           <p className="mt-5 text-gray-500 text-lg max-w-3xl leading-relaxed">
-            Innobuntu Group is a forward-thinking technology company driven by the powerful combination of innovation and the African philosophy of Ubuntu — <em>"I am because we are."</em> We exist to create meaningful, impactful, and scalable tech solutions that improve lives, empower communities, and transform industries.
+            Innobuntu Group is a forward-thinking technology company driven by the powerful combination of innovation and the African philosophy of Ubuntu — <em>&ldquo;I am because we are.&rdquo;</em> We exist to create meaningful, impactful, and scalable tech solutions that improve lives, empower communities, and transform industries.
           </p>
           <p className="mt-3 text-gray-500 text-base max-w-3xl leading-relaxed">
             At Innobuntu, we believe technology should not only advance systems but also uplift people. Our solutions are designed with purpose — to simplify processes, increase efficiency, and unlock human potential.
@@ -315,7 +379,7 @@ export default async function LandingPage() {
                 <div className="mt-8 rounded-xl bg-white/5 border border-white/10 p-5">
                   <p className="text-white/40 text-xs mb-1">Vision</p>
                   <p className="text-white/80 text-sm leading-relaxed italic">
-                    "To become a leading digital companion for educators across Africa and beyond, revolutionising school administration and enabling education systems to thrive in the digital age."
+                    &ldquo;To become a leading digital companion for educators across Africa and beyond, revolutionising school administration and enabling education systems to thrive in the digital age.&rdquo;
                   </p>
                 </div>
               </div>
@@ -353,6 +417,27 @@ export default async function LandingPage() {
                 <h3 className="font-bold text-gray-900 mb-2">{title}</h3>
                 <p className="text-gray-500 text-sm leading-relaxed">{body}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ─────────────────────────────────────────────────────── */}
+      <section id="faq" className="py-24 bg-gray-50">
+        <div className="max-w-3xl mx-auto px-6">
+          <p className="text-primary text-sm font-semibold uppercase tracking-widest mb-3">FAQ</p>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-10 leading-tight">
+            Questions about Teacher&apos;s PET
+          </h2>
+          <div className="divide-y divide-gray-200 border-y border-gray-200">
+            {FAQS.map(({ q, a }) => (
+              <details key={q} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-gray-900">
+                  <h3>{q}</h3>
+                  <span aria-hidden className="text-primary text-xl leading-none transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-gray-500 text-sm leading-relaxed">{a}</p>
+              </details>
             ))}
           </div>
         </div>
@@ -406,6 +491,7 @@ export default async function LandingPage() {
               {[
                 { label: 'About Innobuntu', href: '#about' },
                 { label: 'Products', href: '#products' },
+                { label: 'FAQ', href: '#faq' },
                 { label: 'Log in', href: '/login' },
                 { label: 'Create account', href: '/register' },
               ].map(({ label, href }) => (
@@ -422,15 +508,19 @@ export default async function LandingPage() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-3 text-white/50">
                 <Phone className="w-4 h-4 shrink-0 text-primary" />
-                <span>065 840 4432 | 069 219 9227</span>
+                <span>
+                  <a href="tel:+27658404432" className="hover:text-white transition-colors">065 840 4432</a>
+                  {' | '}
+                  <a href="tel:+27692199227" className="hover:text-white transition-colors">069 219 9227</a>
+                </span>
               </li>
               <li className="flex items-center gap-3 text-white/50">
                 <Mail className="w-4 h-4 shrink-0 text-primary" />
-                <span>info@innobuntu.co.za</span>
+                <a href="mailto:info@innobuntu.co.za" className="hover:text-white transition-colors">info@innobuntu.co.za</a>
               </li>
               <li className="flex items-center gap-3 text-white/50">
                 <Globe className="w-4 h-4 shrink-0 text-primary" />
-                <span>www.innobuntu.co.za</span>
+                <a href="https://www.innobuntu.co.za" className="hover:text-white transition-colors">www.innobuntu.co.za</a>
               </li>
               <li className="flex items-center gap-3 text-white/50">
                 <MapPin className="w-4 h-4 shrink-0 text-primary" />

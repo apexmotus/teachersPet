@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,8 +27,14 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (learner) {
+  // Reset the form while rendering whenever the dialog opens or switches learner
+  const formKey = open ? (learner?.id ?? 'new') : null
+  const [shownKey, setShownKey] = useState<string | null>(null)
+  if (formKey !== shownKey) {
+    setShownKey(formKey)
+    if (!formKey) {
+      // closed: nothing to reset
+    } else if (learner) {
       const hasSAId = !!learner.id_number && /^\d{13}$/.test(learner.id_number)
       setFields({
         name: learner.name,
@@ -46,8 +52,8 @@ export function LearnerDialog({ open, onClose, classes, learner }: Props) {
     } else {
       setFields({ ...EMPTY, class_id: classes[0]?.id ?? '' })
     }
-    setError(null)
-  }, [learner, open, classes])
+    if (formKey) setError(null)
+  }
 
   function set<K extends keyof Fields>(key: K, value: Fields[K]) {
     setFields((prev) => ({ ...prev, [key]: value }))

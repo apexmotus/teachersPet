@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { config } from "@fortawesome/fontawesome-svg-core";
@@ -7,7 +7,7 @@ import "./globals.css";
 
 // CSS is imported above; stop FA injecting it at runtime (avoids icon flash on SSR)
 config.autoAddCss = false;
-import { getSiteUrl } from "@/lib/site-url";
+import { getSiteUrl, isIndexable } from "@/lib/site-url";
 import { Suspense } from "react";
 import { RouteProgress } from "@/components/layout/route-progress";
 
@@ -18,6 +18,8 @@ const siteUrl = getSiteUrl()
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: "Teacher's PET",
+  category: 'education',
   title: {
     default: "Teacher's PET — Digital companion for educators | Innobuntu Group",
     template: "%s | Teacher's PET",
@@ -47,12 +49,18 @@ export const metadata: Metadata = {
       "Teacher's PET digitises school administration across Africa. By Innobuntu Group.",
     creator: '@innobuntu',
   },
-  robots: { index: true, follow: true },
+  robots: isIndexable()
+    ? { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } }
+    : { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#FF914D',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en-ZA" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="h-full">
         {/* useSearchParams needs a Suspense boundary so static pages still prerender */}
         <Suspense fallback={null}>

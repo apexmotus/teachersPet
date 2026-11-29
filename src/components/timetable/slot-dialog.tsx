@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -60,8 +60,12 @@ export function SlotDialog({
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (open) {
+  // Reset the form while rendering whenever the dialog opens or switches slot
+  const formKey = open ? `${mode}|${slot?.id ?? ''}|${defaultDay ?? ''}|${defaultPeriod ?? ''}` : null
+  const [shownKey, setShownKey] = useState<string | null>(null)
+  if (formKey !== shownKey) {
+    setShownKey(formKey)
+    if (formKey) {
       if (mode === 'edit' && slot) {
         setFields({
           class_id: slot.class_id,
@@ -82,7 +86,7 @@ export function SlotDialog({
       }
       setError(null)
     }
-  }, [open, mode, slot, defaultDay, defaultPeriod, currentUserId])
+  }
 
   function set(key: keyof typeof fields, val: string) {
     setFields((prev) => ({ ...prev, [key]: val }))

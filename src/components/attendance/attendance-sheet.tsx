@@ -50,11 +50,20 @@ export function AttendanceSheet({
     return d.getDay() === 0 || d.getDay() === 6
   })()
 
+  // Reset status while rendering (not in the effect) when the register changes
+  const registerKey = selectedClass && selectedDate ? `${selectedClass}|${selectedDate}` : null
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  if (registerKey !== loadedKey) {
+    setLoadedKey(registerKey)
+    if (registerKey) {
+      setLoadingLearners(true)
+      setSaved(false)
+      setSaveError(null)
+    }
+  }
+
   useEffect(() => {
     if (!selectedClass || !selectedDate) return
-    setLoadingLearners(true)
-    setSaved(false)
-    setSaveError(null)
     const supabase = createClient()
 
     Promise.all([
